@@ -10,12 +10,13 @@ import { type Team, teamPlayers } from '@/lib/teams'
 
 import { Die } from './icons'
 import { Sheet } from './Sheet'
+import { Toggle } from './Toggle'
 
 type Editing = { mode: 'new' } | { mode: 'edit'; team: Team } | null
 
 export function SetupScreen() {
   const store = useStore()
-  const { roster, teams, startGame, cue } = store
+  const { roster, teams, startGame, updateTeam, cue } = store
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Editing>(null)
@@ -148,10 +149,28 @@ export function SetupScreen() {
       </div>
 
       <div className="shrink-0 px-5 pt-4">
+        {current && (
+          <Toggle
+            label="Mort subite"
+            hint={
+              current.suddenDeath
+                ? 'Score pris par un autre : retour à zéro.'
+                : 'Score pris par un autre : retour au score précédent.'
+            }
+            on={current.suddenDeath ?? false}
+            onChange={(suddenDeath) => {
+              cue('tap')
+              updateTeam({ ...current, suddenDeath })
+            }}
+          />
+        )}
         <button
           type="button"
           disabled={!canStart}
-          onClick={() => current && startGame(players, current.id)}
+          onClick={() =>
+            current &&
+            startGame(players, { teamId: current.id, suddenDeath: current.suddenDeath })
+          }
           className={`flex min-h-16 w-full items-center justify-center rounded-2xl bg-linear-to-b from-brass-bright to-brass text-lg font-black text-felt-950 transition-all duration-300 ease-out ${
             canStart
               ? 'scale-100 opacity-100 shadow-[0_10px_30px_rgba(217,164,65,0.26)]'

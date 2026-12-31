@@ -13,6 +13,8 @@ Un seul téléphone, autour de la table. Aucun compte, aucun serveur, fonctionne
 | Objectif     | **5 000 pile**. Le premier qui y tombe gagne, la partie s'arrête.                                |
 | Ouverture    | Il faut un tour à **500 ou plus** pour ouvrir son compteur. En dessous : rien gagné, rien perdu.  |
 | Dépassement  | On **redescend du surplus** : 4 900 + 300 → 4 800. Plancher à 0.                                  |
+| Score pris   | Tomber pile sur le total d'un adversaire le renvoie à son **score précédent**.                    |
+| Mort subite  | Option par équipe, au lancement : le score pris renvoie à **zéro**.                              |
 | Saisie       | Multiples de 50 uniquement. Bouton « Raté » pour un tour à zéro.                                  |
 
 Le détail complet, et les raisons derrière chaque choix, sont dans [`SPEC.md`](./SPEC.md).

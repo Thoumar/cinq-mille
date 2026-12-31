@@ -105,6 +105,18 @@ describe('équipes', () => {
   })
 })
 
+describe('mort subite', () => {
+  it('relit l’option de la partie', async () => {
+    await repo.saveGame({ ...sample, suddenDeath: true })
+    expect((await repo.loadGame())?.suddenDeath).toBe(true)
+  })
+
+  it('une partie enregistrée avant l’option garde la règle du recul', async () => {
+    storage.setItem('cinq-mille:game', encode({ ...sample, suddenDeath: undefined }))
+    expect((await repo.loadGame())?.suddenDeath).toBe(false)
+  })
+})
+
 describe('réglages', () => {
   it('renvoie les valeurs par défaut si rien n’est stocké', async () => {
     expect(await repo.loadSettings()).toEqual(DEFAULT_SETTINGS)

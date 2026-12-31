@@ -30,6 +30,12 @@ export type Game = {
   players: Player[]
   /** Tiré au sort au lancement de la partie. */
   firstPlayerId: string
+  /**
+   * Mort subite : se faire prendre son score renvoie à zéro plutôt qu'au score
+   * précédent. Figée à la création, parce que l'état est rejoué depuis le journal :
+   * la changer en cours de partie réécrirait les tours déjà joués.
+   */
+  suddenDeath: boolean
   /** Journal chronologique — la seule source de vérité. */
   events: GameEvent[]
 }
@@ -54,7 +60,7 @@ export type TurnOutcome = {
   kind: TurnKind
 }
 
-/** Un joueur renvoyé à son score précédent parce qu'un autre est tombé sur le sien. */
+/** Un joueur renvoyé en arrière (ou à zéro) parce qu'un autre est tombé sur son score. */
 export type Knock = { playerId: string; from: number; to: number }
 
 export type TurnRecord = {
@@ -146,14 +152,19 @@ function blankState(player: Player): PlayerState {
 }
 
 /**
- * Tomber pile sur le score d'un adversaire le renvoie à son score précédent.
+ * Tomber pile sur le score d'un adversaire le renvoie à son score précédent, ou à
+ * zéro en mort subite. Dans les deux cas il reste ouvert, comme après un rebond.
  *
  * Deux garde-fous non négociables : le zéro ne déclenche rien — tout le monde y
  * commence, la table entière reculerait au premier tour raté — et un joueur non
  * ouvert n'est ni tireur ni cible. Pas de réaction en chaîne non plus : seul le
  * joueur qui vient de jouer fait reculer, celui qui recule ne dégomme personne.
  */
-function collide(shooter: PlayerState, everyone: PlayerState[]): Knock[] {
+function collide(
+  shooter: PlayerState,
+  everyone: PlayerState[],
+  suddenDeath: boolean,
+): Knock[] {
   if (!shooter.opened || shooter.total <= 0) return []
 
   const knocked: Knock[] = []
@@ -162,7 +173,8 @@ function collide(shooter: PlayerState, everyone: PlayerState[]): Knock[] {
     if (victim.total !== shooter.total) continue
 
     const from = victim.total
-    victim.trail.pop()
+    if (suddenDeath) victim.trail = [0]
+    else victim.trail.pop()
     const to = victim.trail.at(-1) ?? 0
     victim.total = to
     knocked.push({ playerId: victim.player.id, from, to })
@@ -212,7 +224,7 @@ export function view(game: Game): GameView {
 
         // La victoire clôt la partie : personne ne recule sur le fil.
         const knocked =
-          outcome.kind === 'win' ? [] : collide(state, [...byId.values()])
+          outcome.kind === 'win' ? [] : collide(state, [...byId.values()], game.suddenDeath)
 
         records.push({
           playerId: event.playerId,
@@ -429,8 +441,9 @@ export function createGame(params: {
   players: Player[]
   firstPlayerId: string
   createdAt: number
+  suddenDeath?: boolean
 }): Game {
-  return { ...params, events: [] }
+  return { ...params, suddenDeath: params.suddenDeath ?? false, events: [] }
 }
 
 /** Tire au sort le joueur qui commence. Le seul endroit non déterministe du domaine. */

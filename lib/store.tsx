@@ -67,7 +67,7 @@ type Store = {
   updateTeam: (team: Team) => void
   removeTeam: (id: string) => void
 
-  startGame: (players: Player[], teamId?: string) => void
+  startGame: (players: Player[], options?: { teamId?: string; suddenDeath?: boolean }) => void
   finishDrawing: () => void
   /** Renvoie les joueurs que ce tour a fait reculer, pour la mise en scène. */
   submitScore: (raw: number) => Knock[]
@@ -220,12 +220,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const startGame = useCallback(
-    (players: Player[], teamId?: string) => {
+    (
+      players: Player[],
+      { teamId, suddenDeath }: { teamId?: string; suddenDeath?: boolean } = {},
+    ) => {
       const fresh = createGame({
         id: newId(),
         players,
         firstPlayerId: drawFirstPlayer(players).id,
         createdAt: Date.now(),
+        suddenDeath,
       })
       setGame(fresh)
       setDrawing(true)
@@ -316,7 +320,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .states.filter((state) => !state.removed)
       .map((state) => state.player)
     if (players.length < 2) return
-    startGame(players)
+    startGame(players, { suddenDeath: game.suddenDeath })
   }, [game, startGame])
 
   const updateSettings = useCallback(

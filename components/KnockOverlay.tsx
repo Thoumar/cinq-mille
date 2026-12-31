@@ -24,11 +24,13 @@ export function KnockOverlay({
   shooter,
   knocked,
   victims,
+  suddenDeath,
   onDismiss,
 }: {
   shooter: PlayerState
   knocked: Knock[]
   victims: PlayerState[]
+  suddenDeath: boolean
   onDismiss: () => void
 }) {
   const numberRefs = useRef<(HTMLSpanElement | null)[]>([])
@@ -62,14 +64,18 @@ export function KnockOverlay({
     <div
       className="fixed inset-0 z-60 flex items-center justify-center px-6"
       role="alertdialog"
-      aria-label="Un joueur recule"
+      aria-label={suddenDeath ? 'Un joueur repart à zéro' : 'Un joueur recule'}
       onClick={onDismiss}
     >
       <div className="animate-backdrop-in absolute inset-0 bg-felt-950/85" />
 
       <div className="animate-pop relative w-full max-w-sm rounded-3xl border border-edge bg-felt-800 px-6 py-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
-        <p className="text-[11px] font-bold tracking-[0.22em] text-brass uppercase">
-          score déjà pris
+        <p
+          className={`text-[11px] font-bold tracking-[0.22em] uppercase ${
+            suddenDeath ? 'text-brick' : 'text-brass'
+          }`}
+        >
+          {suddenDeath ? 'mort subite' : 'score déjà pris'}
         </p>
 
         <p className="mt-4 text-[15px] leading-relaxed text-cream-dim">
@@ -86,7 +92,8 @@ export function KnockOverlay({
             return (
               <li key={knock.playerId}>
                 <p className="text-[15px] font-bold" style={{ color }}>
-                  {victim.player.emoji} {victim.player.name} recule
+                  {victim.player.emoji} {victim.player.name}{' '}
+                  {suddenDeath ? 'repart à zéro' : 'recule'}
                 </p>
                 <p className="num mt-1.5 flex items-baseline justify-center gap-2.5">
                   <span className="text-[17px] text-cream-faint line-through">

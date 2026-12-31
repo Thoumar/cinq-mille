@@ -15,6 +15,8 @@ export type Team = {
   createdAt: number
   /** Dernière partie lancée avec cette équipe. `null` si jamais jouée. */
   lastPlayedAt: number | null
+  /** Dernier choix de mort subite de cette tablée : chaque famille a sa règle. */
+  suddenDeath?: boolean
 }
 
 /**

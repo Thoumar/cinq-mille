@@ -44,8 +44,8 @@ vérifie pas — elle est listée ici pour comprendre quels totaux de tour sont 
 
 ## 3. Les règles que l'application applique (verrouillées en dur)
 
-Aucun écran de réglage. Aucune option au lancement d'une partie. Les quatre règles
-ci-dessous sont le cœur testé du produit.
+Aucun écran de réglage des règles. Une seule option au lancement d'une partie : la mort
+subite (§3.5). Les règles ci-dessous sont le cœur testé du produit.
 
 ### 3.1 Objectif
 
@@ -118,6 +118,18 @@ ils reculent alors tous ensemble.
 L'évènement est **mis en scène à l'écran** : le chiffre de la victime dégringole
 réellement de l'ancien score au nouveau. C'est le seul évènement du jeu qui frappe
 quelqu'un qui n'a rien fait — il doit être annoncé, pas seulement apparaître au carnet.
+
+#### Option « mort subite »
+
+Certaines tables jouent plus dur : se faire prendre son score renvoie **à zéro**, quel
+que soit le total. L'interrupteur est sur l'écran d'accueil, désactivé par défaut.
+
+- **Mémorisé par équipe** : la règle appartient à la tablée, pas au téléphone.
+- **Figé au lancement**, et conservé par la revanche. L'état étant rejoué depuis le
+  journal, changer la règle en cours de partie réécrirait les tours déjà joués.
+- **La victime reste ouverte**, comme après un rebond ramené à zéro (§3.3) : elle n'a pas
+  à refaire 500.
+- Les garde-fous ci-dessus s'appliquent à l'identique.
 
 ### 3.6 Validation de la saisie
 
@@ -501,6 +513,7 @@ Ce qui a été explicitement écarté pendant l'entretien, et pourquoi :
 | Ouverture ratée      | Aucune pénalité, on reste à 0                                   |
 | Dépassement          | Rebond `5000 − surplus`, plancher à 0                           |
 | Score déjà pris      | Recul de l'adversaire à son score précédent, sans chaîne ni zéro |
+| Mort subite          | Option par équipe, figée au lancement : la victime repart à zéro |
 | Équipes              | Tablées nommées, roster de joueurs partagé, dernière jouée en tête |
 | Victoire             | 5 000 pile, arrêt immédiat                                      |
 | Validation           | Multiples de 50 uniquement                                      |

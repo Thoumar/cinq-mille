@@ -347,6 +347,47 @@ describe('tomber sur le score d’un adversaire', () => {
   })
 })
 
+// --------------------------------------------------------------- mort subite
+
+describe('mort subite', () => {
+  const sudden = (players: Player[] = [alice, bob]) =>
+    createGame({
+      id: 'g1',
+      players,
+      firstPlayerId: players[0].id,
+      createdAt: 0,
+      suddenDeath: true,
+    })
+
+  it('est désactivée par défaut', () => {
+    expect(newGame().suddenDeath).toBe(false)
+  })
+
+  it('renvoie l’adversaire à zéro, et non à son score précédent', () => {
+    const g = play(sudden(), 550, 500, 250, 300)
+    expect(totalOf(g, 'bob')).toBe(800)
+    expect(totalOf(g, 'alice')).toBe(0)
+    expect(view(g).records.at(-1)?.knocked).toEqual([{ playerId: 'alice', from: 800, to: 0 }])
+  })
+
+  it('laisse la victime ouverte : elle remarque sans repasser par le seuil', () => {
+    const g = play(sudden(), 550, 500, 250, 300, 100)
+    expect(stateOf(g, 'alice').opened).toBe(true)
+    expect(totalOf(g, 'alice')).toBe(100)
+  })
+
+  it('un joueur retombé à zéro n’est plus une cible', () => {
+    const g = play(sudden([alice, bob, carol]), 550, 550, 0, 0)
+    expect(totalOf(g, 'alice')).toBe(0)
+    expect(view(g).records.at(-1)?.knocked).toEqual([])
+  })
+
+  it('annuler le tour rend son score à la victime', () => {
+    const g = play(sudden(), 550, 500, 250, 300)
+    expect(totalOf(undo(g), 'alice')).toBe(800)
+  })
+})
+
 // ---------------------------------------------------------------- annulation
 
 describe('annulation', () => {

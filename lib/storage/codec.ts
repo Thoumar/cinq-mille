@@ -88,6 +88,7 @@ export function parseTeam(value: unknown): Team | null {
     createdAt,
     lastPlayedAt:
       typeof lastPlayedAt === 'number' && Number.isFinite(lastPlayedAt) ? lastPlayedAt : null,
+    ...(value.suddenDeath === true && { suddenDeath: true }),
   }
 }
 
@@ -143,7 +144,10 @@ export function parseGame(value: unknown): Game | null {
     events.push(event)
   }
 
-  return { id, createdAt, players, firstPlayerId, events }
+  // Absent des parties enregistrées avant l'option : elles gardent la règle du recul.
+  const suddenDeath = value.suddenDeath === true
+
+  return { id, createdAt, players, firstPlayerId, suddenDeath, events }
 }
 
 export function parseSettings(value: unknown): Settings {

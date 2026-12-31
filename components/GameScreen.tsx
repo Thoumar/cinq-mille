@@ -14,6 +14,7 @@ import { NumPad } from './NumPad'
 import { ProgressChart } from './ProgressChart'
 import { Scoreboard } from './Scoreboard'
 import { Sheet } from './Sheet'
+import { Toggle } from './Toggle'
 
 export function GameScreen() {
   const store = useStore()
@@ -57,9 +58,16 @@ export function GameScreen() {
        sont fixes, seul le classement défile quand la tablée déborde. */
     <main className="flex flex-1 flex-col overflow-hidden px-4 pt-safe pb-safe">
       <header className="flex shrink-0 items-center justify-between py-3">
-        <p className="num text-[13px] font-bold tracking-wide text-cream-dim">
-          Tour {gameView.currentRound}
-        </p>
+        <div className="flex items-center gap-2.5">
+          <p className="num text-[13px] font-bold tracking-wide text-cream-dim">
+            Tour {gameView.currentRound}
+          </p>
+          {game.suddenDeath && (
+            <span className="rounded-full border border-brick/40 bg-brick/10 px-2.5 py-1 text-[10px] font-black tracking-[0.12em] text-brick uppercase">
+              Mort subite
+            </span>
+          )}
+        </div>
         <div className="-mr-2 flex items-center">
           <button
             type="button"
@@ -170,6 +178,7 @@ export function GameScreen() {
               shooter={shooter}
               knocked={knock.knocked}
               victims={gameView.states}
+              suddenDeath={game.suddenDeath}
               onDismiss={() => setKnock(null)}
             />
           )
@@ -346,39 +355,6 @@ function MenuRow({
     >
       <span className={`text-[15px] font-bold ${danger ? 'text-brick' : ''}`}>{label}</span>
       {hint && <span className="mt-0.5 text-[11.5px] text-cream-faint">{hint}</span>}
-    </button>
-  )
-}
-
-function Toggle({
-  label,
-  on,
-  onChange,
-}: {
-  label: string
-  on: boolean
-  onChange: (on: boolean) => void
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className="mb-2 flex min-h-14 w-full items-center justify-between rounded-2xl border border-edge bg-felt-700 px-4"
-    >
-      <span className="text-[15px] font-bold">{label}</span>
-      <span
-        className={`flex h-7 w-12 items-center rounded-full px-0.5 transition-colors ${
-          on ? 'bg-brass' : 'bg-felt-950'
-        }`}
-      >
-        <span
-          className={`size-6 rounded-full bg-cream transition-transform ${
-            on ? 'translate-x-5' : ''
-          }`}
-        />
-      </span>
     </button>
   )
 }

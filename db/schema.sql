@@ -49,7 +49,9 @@ create table if not exists teams (
   player_ids      uuid[] not null default '{}',
   created_at      timestamptz not null default now(),
   -- Sert au tri de l'écran d'accueil : la dernière tablée jouée passe en tête.
-  last_played_at  timestamptz
+  last_played_at  timestamptz,
+  -- Dernier choix de mort subite de la tablée.
+  sudden_death    boolean not null default false
 );
 
 create index if not exists teams_owner_recent_idx
@@ -66,6 +68,8 @@ create table if not exists games (
   -- instantané du roster (renommer quelqu'un ne doit pas réécrire l'historique).
   players          jsonb not null,
   first_player_id  uuid not null,
+  -- Règle figée au lancement : les totaux sont rejoués depuis le journal.
+  sudden_death     boolean not null default false,
   events           jsonb not null default '[]'::jsonb,
   -- Concurrence optimiste, pour le jour où plusieurs téléphones écrivent la même
   -- partie : le client renvoie la révision lue, l'UPDATE échoue si elle a bougé.
