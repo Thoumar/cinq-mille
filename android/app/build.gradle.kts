@@ -5,6 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+/** Codemagic fournit la clé d'envoi ainsi. Sans elle, la version release reste non signée. */
+val uploadKeystore: String? = System.getenv("CM_KEYSTORE_PATH")
+
 android {
     namespace = "com.thoumar.cinqmille"
     compileSdk = 36
@@ -17,8 +20,20 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
