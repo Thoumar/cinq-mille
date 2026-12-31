@@ -66,6 +66,23 @@ lib/
 db/schema.sql schéma Postgres cible
 ```
 
+## Applications natives
+
+Deux applications natives reprennent le carnet, hors-ligne elles aussi, avec leur propre
+stockage local. Elles ne partagent aucune donnée avec la version web.
+
+| Dossier    | Pile                       | Verre liquide                                          | Minimum    |
+| ---------- | -------------------------- | ------------------------------------------------------ | ---------- |
+| `ios/`     | Swift 6, SwiftUI           | API système (`glassEffect`)                            | iOS 26     |
+| `android/` | Kotlin, Jetpack Compose    | Shader maison (`ui/LiquidGlass.kt`), simplifié avant Android 13 | Android 8  |
+
+Le moteur de score est porté à l'identique depuis `lib/engine.ts` (`Engine.swift`,
+`Engine.kt`) : **toute évolution de règle se fait aux trois endroits.**
+
+- iOS : ouvrir `ios/CinqMille.xcodeproj` dans Xcode. Le projet est généré depuis
+  `ios/project.yml` par `xcodegen generate`.
+- Android : ouvrir le dossier `android/` dans Android Studio (JDK 17, SDK 36).
+
 ## Pile
 
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript strict · Tailwind CSS 4 ·
