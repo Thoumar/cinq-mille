@@ -1,0 +1,119 @@
+definitions:
+  triggering: &triggering
+    events:
+      - tag
+    tag_patterns:
+      - pattern: "v*.*.*"
+        include: true
+    cancel_previous_builds: false
+  scripts:
+    - &check_tag
+      name: Check the tag matches both apps
+      script: |
+        set -e
+        ios=$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' ios/CinqMille.xcodeproj/project.pbxproj | sort -u)
+        android=$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' android/app/build.gradle.kts)
+        echo "iPhone version $ios, Android version $android, tag ${CM_TAG:-none}"
+        if [ "${CM_TAG:-}" != "v$ios" ] || [ "${CM_TAG:-}" != "v$android" ]; then
+          echo "Releases need one tag that matches both versions, such as v$ios"
+          exit 1
+        fi
+
+workflows:
+  android-release:
+    name: Android release (Play internal)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    triggering: *triggering
+    environment:
+      java: 21
+      android_signing:
+        - cinqmille_upload_keystore
+      groups:
+        - cinqmille_google_play
+      vars:
+        PACKAGE_NAME: com.thoumar.cinqmille
+    scripts:
+      - *check_tag
+      - name: Check versionCode against Google Play
+        script: |
+          set -e
+          build=$(sed -n 's/^[[:space:]]*versionCode = \([0-9]*\)/\1/p' android/app/build.gradle.kts)
+          latest=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --include-uploaded-builds)
+          echo "versionCode $build, highest on Google Play ${latest:-none}"
+          if [ "$build" -le "${latest:-0}" ]; then
+            echo "versionCode $build is already used on Google Play; raise it in android/app/build.gradle.kts"
+            exit 1
+          fi
+      - name: Set the Android SDK location
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Build AAB
+        working_directory: android
+        script: ./gradlew bundleRelease
+      - name: Check the AAB is signed with the upload key
+        working_directory: android
+        script: |
+          set -e
+          fingerprint() { sed -n 's/^.*SHA256: *//p' | head -n 1; }
+          expected=$(keytool -list -v -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD -alias "$CM_KEY_ALIAS" | fingerprint)
+          actual=$(keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | fingerprint)
+          echo "Signing certificate SHA-256: ${actual:-none}"
+          if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
+            echo "Expected the key cinqmille_upload_keystore (${expected:-unreadable})"
+            exit 1
+          fi
+      - name: Publish to the Google Play internal track
+        script: |
+          google-play bundles publish \
+            --bundle android/app/build/outputs/bundle/release/app-release.aab \
+            --track internal
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/mapping/release/mapping.txt
+
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    triggering: *triggering
+    integrations:
+      app_store_connect: CodeMagic Key
+    environment:
+      xcode: 27.2
+      groups:
+        - cinqmille_ios_signing
+      vars:
+        BUNDLE_ID: com.thoumar.cinqmille
+    scripts:
+      - *check_tag
+      - name: Check the build number against App Store Connect
+        script: |
+          set -e
+          build=$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' ios/CinqMille.xcodeproj/project.pbxproj | sort -u)
+          app_id=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json |
+            python3 -c 'import json, sys; print("".join(app["id"] for app in json.load(sys.stdin)))')
+          if [ -z "$app_id" ]; then
+            echo "App Store Connect has no app for $BUNDLE_ID yet; create it there first"
+            exit 1
+          fi
+          latest=$(app-store-connect get-latest-build-number "$app_id" --platform IOS --all-versions)
+          echo "Build number $build, highest on App Store Connect ${latest:-none}"
+          if [ "$build" -le "${latest:-0}" ]; then
+            echo "Build number $build is already used; raise CURRENT_PROJECT_VERSION in ios/project.yml and the Xcode project"
+            exit 1
+          fi
+      - name: Set up code signing
+        script: |
+          set -e
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --strict-match-identifier --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/CinqMille.xcodeproj
+      - name: Build IPA
+        script: xcode-project build-ipa --project ios/CinqMille.xcodeproj --scheme CinqMille
+      - name: Upload to App Store Connect for TestFlight
+        script: app-store-connect publish --path build/ios/ipa/*.ipa
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/xcarchive/*.xcarchive/dSYMs/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
