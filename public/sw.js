@@ -1,9 +1,8 @@
 /**
  * Service worker minimal — juste ce qu'il faut pour que l'app s'ouvre sans réseau.
  *
- * Stratégie : « réseau d'abord » pour les navigations (afin de récupérer une nouvelle
- * version dès qu'elle existe), « cache d'abord » pour les ressources versionnées de
- * Next, qui portent un hachage dans leur nom et ne changent donc jamais de contenu.
+ * Stratégie : « réseau d'abord » pour les navigations, le manifeste et le favicon,
+ * « cache d'abord » pour les ressources versionnées de Next.
  *
  * Aucune donnée de partie ne passe ici : elle vit dans localStorage.
  */
@@ -27,17 +26,21 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
-  if (new URL(request.url).origin !== self.location.origin) return
+  const url = new URL(request.url)
+  if (url.origin !== self.location.origin) return
 
-  if (request.mode === 'navigate') {
+  const metadata = url.pathname === '/manifest.webmanifest' || url.pathname === '/favicon.ico'
+  if (metadata || request.mode === 'navigate') {
+    const key = metadata ? request : '/'
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!response.ok) return response
           const copy = response.clone()
-          void caches.open(CACHE).then((cache) => cache.put('/', copy))
+          void caches.open(CACHE).then((cache) => cache.put(key, copy))
           return response
         })
-        .catch(async () => (await caches.match('/')) ?? Response.error()),
+        .catch(async () => (await caches.match(key)) ?? Response.error()),
     )
     return
   }
